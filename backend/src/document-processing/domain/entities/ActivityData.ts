@@ -1,5 +1,5 @@
-import type { Either } from '@shared/domain/Either';
-import type { ValidationError } from '@shared/domain/errors/DomainError';
+import type { Either } from '@shared/domain';
+import type { ValidationError } from '@shared/domain/errors';
 
 export interface ActivityDataProps {
   uploadId: string;

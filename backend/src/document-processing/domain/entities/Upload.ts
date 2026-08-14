@@ -1,8 +1,6 @@
-import { AggregateRoot } from '@shared/domain/AggregateRoot';
-import type { Either } from '@shared/domain/Either';
-import type { ValidationError } from '@shared/domain/errors/DomainError';
-import type { FileName } from '../value-objects/FileName';
-import type { UploadStatus, UploadStatusValue } from '../value-objects/UploadStatus';
+import { AggregateRoot, type Either } from '@shared/domain';
+import type { ValidationError } from '@shared/domain/errors';
+import type { FileName, UploadStatus, UploadStatusValue } from '../value-objects';
 
 export interface UploadProps {
   fileName: FileName;

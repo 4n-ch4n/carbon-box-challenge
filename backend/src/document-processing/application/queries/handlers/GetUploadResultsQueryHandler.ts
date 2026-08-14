@@ -1,9 +1,9 @@
 import { ACTIVITY_DATA_REPOSITORY } from '@config/Symbols';
-import type { IActivityDataRepository } from '@document-processing/domain/repositories/IActivityDataRepository';
-import type { IQueryHandler } from '@shared/application/IQueryHandler';
-import type { Either } from '@shared/domain/Either';
+import type { IActivityDataRepository } from '@document-processing/domain/repositories';
+import type { IQueryHandler } from '@shared/application';
+import type { Either } from '@shared/domain';
 import { inject, injectable } from 'inversify';
-import type { GetUploadResultsQuery } from '../objects/GetUploadResultsQuery';
+import type { GetUploadResultsQuery } from '../objects';
 
 export interface ActivityDataResult {
   category: string;

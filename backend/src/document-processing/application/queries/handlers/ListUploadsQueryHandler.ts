@@ -1,9 +1,9 @@
 import { UPLOAD_REPOSITORY } from '@config/Symbols';
-import type { IUploadRepository } from '@document-processing/domain/repositories/IUploadRepository';
-import type { IQueryHandler } from '@shared/application/IQueryHandler';
-import type { Either } from '@shared/domain/Either';
+import type { IUploadRepository } from '@document-processing/domain/repositories';
+import type { IQueryHandler } from '@shared/application';
+import type { Either } from '@shared/domain';
 import { inject, injectable } from 'inversify';
-import type { ListUploadsQuery } from '../objects/ListUploadsQuery';
+import type { ListUploadsQuery } from '../objects';
 import type { UploadDetailResult } from './GetUploadByIdQueryHandler';
 
 export interface ListUploadsResult {

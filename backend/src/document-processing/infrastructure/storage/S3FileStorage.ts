@@ -1,6 +1,6 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import appConfig from '@config/index';
-import type { IFileStorage } from '@document-processing/domain/repositories/IFileStorage';
+import type { IFileStorage } from '@document-processing/domain/repositories';
 import { injectable } from 'inversify';
 
 /**

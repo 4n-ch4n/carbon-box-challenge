@@ -1,10 +1,10 @@
 import { PRISMA_CLIENT } from '@config/Symbols';
-import type { Upload } from '@document-processing/domain/entities/Upload';
+import type { Upload } from '@document-processing/domain/entities';
 import type {
   IUploadRepository,
   ListUploadsFilter,
   ListUploadsResult,
-} from '@document-processing/domain/repositories/IUploadRepository';
+} from '@document-processing/domain/repositories';
 import { inject, injectable } from 'inversify';
 import type { PrismaClient } from '../../../../generated/prisma/client';
 

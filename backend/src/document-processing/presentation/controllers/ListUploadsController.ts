@@ -1,8 +1,7 @@
-import { ListUploadsQueryHandler } from '@document-processing/application/queries/handlers/ListUploadsQueryHandler';
+import { ListUploadsQueryHandler } from '@document-processing/application/queries/handlers';
 import { Controller, Get, type HttpResponse, Query } from '@inversifyjs/http-core';
-import { BaseController } from '@shared/infrastructure/http/BaseController';
+import { BaseController } from '@shared/infrastructure/http';
 import { inject } from 'inversify';
-
 
 /**
  * GET /api/v1/uploads?page=&limit= — listado paginado.

@@ -1,8 +1,8 @@
-import { FileProcessingService } from '@document-processing/application/services/FileProcessingService';
-import type { ICommandHandler } from '@shared/application/ICommandHandler';
-import type { Either } from '@shared/domain/Either';
+import { FileProcessingService } from '@document-processing/application/services';
+import type { ICommandHandler } from '@shared/application';
+import type { Either } from '@shared/domain';
 import { inject, injectable } from 'inversify';
-import type { ProcessFileCommand } from '../objects/ProcessFileCommand';
+import type { ProcessFileCommand } from '../objects';
 
 /**
  * Punto de entrada del worker (pasos 6-9 del flujo del enunciado). Es

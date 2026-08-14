@@ -1,10 +1,8 @@
+import { CreateUploadCommandHandler } from '@document-processing/application/commands/handlers';
 import { Controller, type HttpResponse, Post, Request } from '@inversifyjs/http-core';
+import { BaseController } from '@shared/infrastructure/http';
 import type { FastifyRequest } from 'fastify';
 import { inject } from 'inversify';
-
-import { BaseController } from '@shared/infrastructure/http/BaseController';
-import { CreateUploadCommandHandler } from '@document-processing/application/commands/handlers/CreateUploadCommandHandler';
-
 
 /**
  * POST /api/v1/uploads — recibe el CSV como multipart/form-data.

@@ -5,8 +5,8 @@ import {
   NotFoundHttpResponse,
 } from '@inversifyjs/http-core';
 
-import type { Either } from '@shared/domain/Either';
-import { NotFoundError, ValidationError } from '@shared/domain/errors/DomainError';
+import type { Either } from '@shared/domain';
+import { NotFoundError, ValidationError } from '@shared/domain/errors';
 
 export abstract class BaseController {
   protected handle<T>(

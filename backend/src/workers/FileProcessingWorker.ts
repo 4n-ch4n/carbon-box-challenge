@@ -3,9 +3,9 @@ import 'reflect-metadata';
 import { container } from '@config/DependencyContainer';
 import appConfig from '@config/index';
 import { MESSAGE_CONSUMER } from '@config/Symbols';
-import { ProcessFileCommandHandler } from '@document-processing/application/commands/handlers/ProcessFileCommandHandler';
-import type { ProcessFileCommand } from '@document-processing/application/commands/objects/ProcessFileCommand';
-import type { IMessageConsumer } from '@shared/infrastructure/messaging/IMessageConsumer';
+import { ProcessFileCommandHandler } from '@document-processing/application/commands/handlers';
+import type { ProcessFileCommand } from '@document-processing/application/commands/objects';
+import type { IMessageConsumer } from '@shared/infrastructure/messaging';
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

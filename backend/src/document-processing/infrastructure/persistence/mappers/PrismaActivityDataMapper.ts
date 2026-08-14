@@ -1,5 +1,5 @@
-import type { ActivityData } from '@document-processing/domain/entities/ActivityData';
-import type { ActivityDataModel as PrismaActivityDataModel } from '../../../../generated/prisma/models.js';
+import type { ActivityData } from '@document-processing/domain/entities';
+import type { ActivityDataModel as PrismaActivityDataModel } from '../../../../generated/prisma/models';
 
 export const PrismaActivityDataMapper = {
   toDomain(_model: PrismaActivityDataModel): ActivityData {

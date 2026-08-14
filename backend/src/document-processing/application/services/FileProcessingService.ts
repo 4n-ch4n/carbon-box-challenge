@@ -1,8 +1,10 @@
 import { ACTIVITY_DATA_REPOSITORY, FILE_STORAGE, UPLOAD_REPOSITORY } from '@config/Symbols';
-import type { IActivityDataRepository } from '@document-processing/domain/repositories/IActivityDataRepository';
-import type { IFileStorage } from '@document-processing/domain/repositories/IFileStorage';
-import type { IUploadRepository } from '@document-processing/domain/repositories/IUploadRepository';
-import type { Either } from '@shared/domain/Either';
+import type {
+  IActivityDataRepository,
+  IFileStorage,
+  IUploadRepository,
+} from '@document-processing/domain/repositories';
+import type { Either } from '@shared/domain';
 import { inject, injectable } from 'inversify';
 import { CsvParserService } from './CsvParserService';
 

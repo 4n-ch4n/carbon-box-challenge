@@ -1,6 +1,6 @@
 import { PRISMA_CLIENT } from '@config/Symbols';
-import type { ActivityData } from '@document-processing/domain/entities/ActivityData';
-import type { IActivityDataRepository } from '@document-processing/domain/repositories/IActivityDataRepository';
+import type { ActivityData } from '@document-processing/domain/entities';
+import type { IActivityDataRepository } from '@document-processing/domain/repositories';
 import { inject, injectable } from 'inversify';
 import type { PrismaClient } from '../../../../generated/prisma/client';
 

@@ -1,6 +1,5 @@
-import { type Either, left, right } from '@shared/domain/Either';
-import { ValidationError } from '@shared/domain/errors/DomainError';
-import { ValueObject } from '@shared/domain/ValueObject';
+import { type Either, left, right, ValueObject } from '@shared/domain';
+import { ValidationError } from '@shared/domain/errors';
 
 interface FileNameProps {
   value: string;

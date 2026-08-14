@@ -1,4 +1,4 @@
-import type { Upload } from '../entities/Upload';
+import type { Upload } from '../entities';
 
 export interface ListUploadsFilter {
   userId: string;

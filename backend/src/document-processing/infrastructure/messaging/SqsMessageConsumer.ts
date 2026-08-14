@@ -1,7 +1,7 @@
 import { SQSClient } from '@aws-sdk/client-sqs';
 import appConfig from '@config/index';
-import type { ProcessFileCommand } from '@document-processing/application/commands/objects/ProcessFileCommand';
-import type { IMessageConsumer } from '@shared/infrastructure/messaging/IMessageConsumer';
+import type { ProcessFileCommand } from '@document-processing/application/commands/objects';
+import type { IMessageConsumer } from '@shared/infrastructure/messaging';
 import { injectable } from 'inversify';
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { left, right } from '../shared/domain/Either.js';
+import { left, right } from '../shared/domain';
 
 describe('Either', () => {
   it('right() creates an Either on the success path', () => {

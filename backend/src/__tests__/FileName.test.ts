@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FileName } from '../document-processing/domain/value-objects/FileName.js';
+import { FileName } from '../document-processing/domain/value-objects';
 
 describe('FileName', () => {
   it('creates a valid FileName when it ends in .csv', () => {

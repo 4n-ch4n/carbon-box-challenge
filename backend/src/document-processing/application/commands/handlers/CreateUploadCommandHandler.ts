@@ -1,11 +1,10 @@
 import { FILE_STORAGE, MESSAGE_PUBLISHER, UPLOAD_REPOSITORY } from '@config/Symbols';
-import type { IFileStorage } from '@document-processing/domain/repositories/IFileStorage';
-import type { IUploadRepository } from '@document-processing/domain/repositories/IUploadRepository';
-import type { ICommandHandler } from '@shared/application/ICommandHandler';
-import type { Either } from '@shared/domain/Either';
-import type { IMessagePublisher } from '@shared/infrastructure/messaging/IMessagePublisher';
+import type { IFileStorage, IUploadRepository } from '@document-processing/domain/repositories';
+import type { ICommandHandler } from '@shared/application';
+import type { Either } from '@shared/domain';
+import type { IMessagePublisher } from '@shared/infrastructure/messaging';
 import { inject, injectable } from 'inversify';
-import type { CreateUploadCommand } from '../objects/CreateUploadCommand';
+import type { CreateUploadCommand } from '../objects';
 
 export interface CreateUploadResult {
   id: string;

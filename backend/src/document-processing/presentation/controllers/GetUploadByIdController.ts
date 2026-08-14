@@ -1,9 +1,7 @@
-import { GetUploadByIdQueryHandler } from '@document-processing/application/queries/handlers/GetUploadByIdQueryHandler';
+import { GetUploadByIdQueryHandler } from '@document-processing/application/queries/handlers';
 import { Controller, Get, type HttpResponse, Params } from '@inversifyjs/http-core';
-import { BaseController } from '@shared/infrastructure/http/BaseController';
+import { BaseController } from '@shared/infrastructure/http';
 import { inject } from 'inversify';
-
-
 
 /**
  * GET /api/v1/uploads/:id — estado y metadatos de un upload.

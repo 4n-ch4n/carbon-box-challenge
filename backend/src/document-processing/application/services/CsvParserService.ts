@@ -1,7 +1,7 @@
-import type { ActivityData } from '@document-processing/domain/entities/ActivityData';
-import type { Either } from '@shared/domain/Either';
+import type { ActivityData } from '@document-processing/domain/entities';
+import type { Either } from '@shared/domain';
+import type { ValidationError } from '@shared/domain/errors';
 import { injectable } from 'inversify';
-import type { ValidationError } from 'joi';
 
 export interface CsvParseResult {
   validRows: ActivityData[];

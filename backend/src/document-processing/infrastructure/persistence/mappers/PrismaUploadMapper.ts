@@ -1,5 +1,5 @@
-import type { Upload } from '@document-processing/domain/entities/Upload';
-import type { UploadModel as PrismaUploadModel } from '../../../../generated/prisma/models.js';
+import type { Upload } from '@document-processing/domain/entities';
+import type { UploadModel as PrismaUploadModel } from '../../../../generated/prisma/models';
 
 /**
  * TODO:

@@ -1,4 +1,4 @@
-import type { ActivityData } from '../entities/ActivityData';
+import type { ActivityData } from '../entities';
 
 export interface IActivityDataRepository {
   saveMany(activityDataList: ActivityData[]): Promise<void>;

@@ -1,20 +1,29 @@
-import { CreateUploadCommandHandler } from '@document-processing/application/commands/handlers/CreateUploadCommandHandler';
-import { ProcessFileCommandHandler } from '@document-processing/application/commands/handlers/ProcessFileCommandHandler';
-import { GetUploadByIdQueryHandler } from '@document-processing/application/queries/handlers/GetUploadByIdQueryHandler';
-import { GetUploadResultsQueryHandler } from '@document-processing/application/queries/handlers/GetUploadResultsQueryHandler';
-import { ListUploadsQueryHandler } from '@document-processing/application/queries/handlers/ListUploadsQueryHandler';
-import { CsvParserService } from '@document-processing/application/services/CsvParserService';
-import { FileProcessingService } from '@document-processing/application/services/FileProcessingService';
-import { SqsMessageConsumer } from '@document-processing/infrastructure/messaging/SqsMessageConsumer';
-import { SqsMessagePublisher } from '@document-processing/infrastructure/messaging/SqsMessagePublisher';
-import { getPrismaClient } from '@document-processing/infrastructure/persistence/PrismaClientFactory';
-import { PrismaActivityDataRepository } from '@document-processing/infrastructure/persistence/repositories/PrismaActivityDataRepository';
-import { PrismaUploadRepository } from '@document-processing/infrastructure/persistence/repositories/PrismaUploadRepository';
-import { S3FileStorage } from '@document-processing/infrastructure/storage/S3FileStorage';
-import { CreateUploadController } from '@document-processing/presentation/controllers/CreateUploadController';
-import { GetUploadByIdController } from '@document-processing/presentation/controllers/GetUploadByIdController';
-import { GetUploadResultsController } from '@document-processing/presentation/controllers/GetUploadResultsController';
-import { ListUploadsController } from '@document-processing/presentation/controllers/ListUploadsController';
+import {
+  CreateUploadCommandHandler,
+  ProcessFileCommandHandler,
+} from '@document-processing/application/commands/handlers';
+import {
+  GetUploadByIdQueryHandler,
+  GetUploadResultsQueryHandler,
+  ListUploadsQueryHandler,
+} from '@document-processing/application/queries/handlers';
+import { CsvParserService, FileProcessingService } from '@document-processing/application/services';
+import {
+  SqsMessageConsumer,
+  SqsMessagePublisher,
+} from '@document-processing/infrastructure/messaging';
+import { getPrismaClient } from '@document-processing/infrastructure/persistence';
+import {
+  PrismaActivityDataRepository,
+  PrismaUploadRepository,
+} from '@document-processing/infrastructure/persistence/repositories';
+import { S3FileStorage } from '@document-processing/infrastructure/storage';
+import {
+  CreateUploadController,
+  GetUploadByIdController,
+  GetUploadResultsController,
+  ListUploadsController,
+} from '@document-processing/presentation/controllers';
 import { Container } from 'inversify';
 import {
   ACTIVITY_DATA_REPOSITORY,
