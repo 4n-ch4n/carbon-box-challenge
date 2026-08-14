@@ -1,25 +1,9 @@
-import { SQSClient } from '@aws-sdk/client-sqs';
+import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import appConfig from '@config/index';
 import type { ProcessFileCommand } from '@document-processing/application/commands/objects';
 import type { IMessagePublisher } from '@shared/infrastructure/messaging';
 import { injectable } from 'inversify';
 
-/**
- * Implementacion real de IMessagePublisher contra SQS (LocalStack en
- * desarrollo, AWS real en produccion — mismo codigo, cambia solo el
- * endpoint via config.aws.endpoint). El cliente se construye en el
- * constructor porque es barato y sin estado de red hasta el primer envio;
- * DocumentProcessingModule lo registra en singleton scope.
- *
- * `appConfig` se importa directo (no se inyecta por Inversify): ya es un
- * singleton de modulo validado una sola vez al arrancar el proceso, igual
- * que leer `process.env` — no hay una segunda implementacion que sustituir
- * en tests, asi que forzarlo por DI solo anadiria un binding sin beneficio.
- *
- * TODO en publish(): usar `SendMessageCommand` con
- * `QueueUrl: this.queueUrl` y `MessageBody: JSON.stringify(message)`, y
- * awaitear `this.client.send(command)`.
- */
 @injectable()
 export class SqsMessagePublisher implements IMessagePublisher<ProcessFileCommand> {
   private readonly client: SQSClient;
@@ -38,7 +22,12 @@ export class SqsMessagePublisher implements IMessagePublisher<ProcessFileCommand
     });
   }
 
-  public async publish(_message: ProcessFileCommand): Promise<void> {
-    throw new Error('Not implemented: SqsMessagePublisher.publish');
+  public async publish(message: ProcessFileCommand): Promise<void> {
+    const command = new SendMessageCommand({
+      QueueUrl: this.queueUrl,
+      MessageBody: JSON.stringify(message),
+    });
+
+    await this.client.send(command);
   }
 }

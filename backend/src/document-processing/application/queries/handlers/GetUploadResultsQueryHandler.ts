@@ -1,7 +1,7 @@
 import { ACTIVITY_DATA_REPOSITORY } from '@config/Symbols';
 import type { IActivityDataRepository } from '@document-processing/domain/repositories';
 import type { IQueryHandler } from '@shared/application';
-import type { Either } from '@shared/domain';
+import { type Either, right } from '@shared/domain';
 import { inject, injectable } from 'inversify';
 import type { GetUploadResultsQuery } from '../objects';
 
@@ -16,16 +16,6 @@ export interface GetUploadResultsResult {
   data: ActivityDataResult[];
 }
 
-/**
- * Responde GET /api/v1/uploads/:id/results.
- *
- * TODO: llamar a `activityDataRepository.findByUploadId(query.uploadId)` y
- * mapear cada ActivityData al DTO { category, amount, unit, date } que pide
- * el enunciado. No valida que el Upload exista (ese chequeo ya lo hace el
- * frontend al llegar aqui solo cuando status === COMPLETED); si se quiere
- * mas estricto, se puede inyectar tambien IUploadRepository y devolver
- * NotFoundError cuando no exista.
- */
 @injectable()
 export class GetUploadResultsQueryHandler
   implements IQueryHandler<GetUploadResultsQuery, GetUploadResultsResult>
@@ -36,8 +26,17 @@ export class GetUploadResultsQueryHandler
   ) {}
 
   public async execute(
-    _query: GetUploadResultsQuery,
+    query: GetUploadResultsQuery,
   ): Promise<Either<Error, GetUploadResultsResult>> {
-    throw new Error('Not implemented: GetUploadResultsQueryHandler.execute');
+    const activityDataList = await this.activityDataRepository.findByUploadId(query.uploadId);
+
+    return right({
+      data: activityDataList.map((activityData) => ({
+        category: activityData.category,
+        amount: activityData.amount,
+        unit: activityData.unit,
+        date: activityData.date,
+      })),
+    });
   }
 }

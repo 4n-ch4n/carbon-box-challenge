@@ -1,25 +1,9 @@
-import { SQSClient } from '@aws-sdk/client-sqs';
+import { DeleteMessageCommand, ReceiveMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import appConfig from '@config/index';
 import type { ProcessFileCommand } from '@document-processing/application/commands/objects';
 import type { IMessageConsumer } from '@shared/infrastructure/messaging';
 import { injectable } from 'inversify';
 
-/**
- * Implementacion real de IMessageConsumer contra SQS, usada por
- * FileProcessingWorker.ts. Long polling (`WaitTimeSeconds`) reduce el
- * numero de llamadas vacias a SQS comparado con short polling.
- *
- * TODO:
- *   - receive(): `ReceiveMessageCommand` con `QueueUrl`, `MaxNumberOfMessages: 1`,
- *     `WaitTimeSeconds: 5`. Si `Messages` viene vacio o undefined, devolver
- *     null. Si hay un mensaje, `JSON.parse(message.Body)` y devolver
- *     `{ message, receiptHandle: message.ReceiptHandle }`.
- *   - delete(): `DeleteMessageCommand` con `QueueUrl` y `ReceiptHandle`.
- *     Se llama solo despues de procesar el mensaje con exito — si el
- *     procesamiento falla y no se borra, SQS lo vuelve a entregar tras el
- *     VisibilityTimeout, y tras 3 intentos fallidos cae a la DLQ
- *     (configurada en docker/localstack/init-aws.sh).
- */
 @injectable()
 export class SqsMessageConsumer implements IMessageConsumer<ProcessFileCommand> {
   private readonly client: SQSClient;
@@ -39,10 +23,35 @@ export class SqsMessageConsumer implements IMessageConsumer<ProcessFileCommand> 
   }
 
   public async receive(): Promise<{ message: ProcessFileCommand; receiptHandle: string } | null> {
-    throw new Error('Not implemented: SqsMessageConsumer.receive');
+    const command = new ReceiveMessageCommand({
+      QueueUrl: this.queueUrl,
+      MaxNumberOfMessages: 1,
+      WaitTimeSeconds: 5,
+    });
+
+    const response = await this.client.send(command);
+
+    if (!response.Messages || response.Messages.length === 0) {
+      return null;
+    }
+
+    const [sqsMessage] = response.Messages;
+
+    if (!sqsMessage.Body || !sqsMessage.ReceiptHandle) {
+      return null;
+    }
+
+    const message: ProcessFileCommand = JSON.parse(sqsMessage.Body);
+
+    return { message: message, receiptHandle: sqsMessage.ReceiptHandle };
   }
 
-  public async delete(_receiptHandle: string): Promise<void> {
-    throw new Error('Not implemented: SqsMessageConsumer.delete');
+  public async delete(receiptHandle: string): Promise<void> {
+    const command = new DeleteMessageCommand({
+      QueueUrl: this.queueUrl,
+      ReceiptHandle: receiptHandle,
+    });
+
+    await this.client.send(command);
   }
 }

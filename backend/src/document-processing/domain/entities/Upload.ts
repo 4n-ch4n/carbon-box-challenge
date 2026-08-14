@@ -1,6 +1,7 @@
-import { AggregateRoot, type Either } from '@shared/domain';
-import type { ValidationError } from '@shared/domain/errors';
-import type { FileName, UploadStatus, UploadStatusValue } from '../value-objects';
+import { type Either, left, right } from '@shared/domain';
+import { ValidationError } from '@shared/domain/errors';
+import type { FileName } from '../value-objects';
+import { UploadStatus, UploadStatusValue } from '../value-objects';
 
 export interface UploadProps {
   fileName: FileName;
@@ -15,33 +16,11 @@ export interface UploadProps {
   updatedAt: Date;
 }
 
-/**
- * Aggregate root del bounded context. Representa un archivo subido y todo
- * su ciclo de vida de procesamiento (PENDING -> PROCESSING -> COMPLETED |
- * FAILED). Es el unico punto de entrada para mutar ese estado: nadie fuera
- * de esta clase deberia hacer `upload.status = ...` directamente (por eso
- * los props no se exponen mutables, solo a traves de getters + los metodos
- * de abajo).
- *
- * TODO: implementar siguiendo el patron "factory estatico + Either" que ya
- * usan FileName y UploadStatus:
- *   - static create(props): Either<ValidationError, Upload>  — para un
- *     Upload nuevo (genera id con uuid, status = UploadStatus.pending()).
- *   - static fromPersistence(props & { id }): Upload  — reconstruye desde
- *     la base de datos sin volver a validar (los datos ya son validos si
- *     vinieron de la DB). Lo usa PrismaUploadMapper.toDomain().
- *   - markProcessing() / markCompleted(totalRows, processedRows, failedRows)
- *     / markFailed(errorMessage): Either<ValidationError, void>  — cada uno
- *     debe usar `this.status.canTransitionTo(...)` (ver UploadStatus) antes
- *     de mutar, y devolver Left si la transicion no es valida.
- */
-export class Upload extends AggregateRoot<string> {
-  private props: UploadProps;
-
-  private constructor(id: string, props: UploadProps) {
-    super(id);
-    this.props = props;
-  }
+export class Upload {
+  private constructor(
+    public readonly id: string,
+    private props: UploadProps,
+  ) {}
 
   public get fileName(): FileName {
     return this.props.fileName;
@@ -83,35 +62,84 @@ export class Upload extends AggregateRoot<string> {
     return this.props.updatedAt;
   }
 
-  public static create(_props: {
+  public static create(props: {
     fileName: FileName;
     fileUrl: string;
     userId: string;
   }): Either<ValidationError, Upload> {
-    throw new Error('Not implemented: Upload.create');
+    if (props.fileUrl.trim().length === 0) {
+      return left(new ValidationError('File URL cannot be empty.'));
+    }
+
+    if (props.userId.trim().length === 0) {
+      return left(new ValidationError('User id cannot be empty.'));
+    }
+
+    const now = new Date();
+
+    return right(
+      new Upload(crypto.randomUUID(), {
+        fileName: props.fileName,
+        fileUrl: props.fileUrl,
+        status: UploadStatus.pending(),
+        userId: props.userId,
+        totalRows: null,
+        processedRows: null,
+        failedRows: null,
+        errorMessage: null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
   }
 
-  public static fromPersistence(_id: string, _props: UploadProps): Upload {
-    throw new Error('Not implemented: Upload.fromPersistence');
+  public static fromPersistence(id: string, props: UploadProps): Upload {
+    return new Upload(id, props);
   }
 
   public markProcessing(): Either<ValidationError, void> {
-    throw new Error('Not implemented: Upload.markProcessing');
+    if (!this.canTransitionTo(UploadStatusValue.PROCESSING)) {
+      return left(
+        new ValidationError(`Cannot transition from ${this.status.value} to PROCESSING.`),
+      );
+    }
+
+    this.props.status = UploadStatus.processing();
+    this.props.updatedAt = new Date();
+
+    return right(undefined);
   }
 
-  public markCompleted(_result: {
+  public markCompleted(result: {
     totalRows: number;
     processedRows: number;
     failedRows: number;
   }): Either<ValidationError, void> {
-    throw new Error('Not implemented: Upload.markCompleted');
+    if (!this.canTransitionTo(UploadStatusValue.COMPLETED)) {
+      return left(new ValidationError(`Cannot transition from ${this.status.value} to COMPLETED.`));
+    }
+
+    this.props.status = UploadStatus.completed();
+    this.props.totalRows = result.totalRows;
+    this.props.processedRows = result.processedRows;
+    this.props.failedRows = result.failedRows;
+    this.props.updatedAt = new Date();
+
+    return right(undefined);
   }
 
-  public markFailed(_errorMessage: string): Either<ValidationError, void> {
-    throw new Error('Not implemented: Upload.markFailed');
+  public markFailed(errorMessage: string): Either<ValidationError, void> {
+    if (!this.canTransitionTo(UploadStatusValue.FAILED)) {
+      return left(new ValidationError(`Cannot transition from ${this.status.value} to FAILED.`));
+    }
+
+    this.props.status = UploadStatus.failed();
+    this.props.errorMessage = errorMessage;
+    this.props.updatedAt = new Date();
+
+    return right(undefined);
   }
 
-  /** Util para pre-validar transiciones antes de intentarlas. */
   public canTransitionTo(next: UploadStatusValue): boolean {
     return this.status.canTransitionTo(next);
   }

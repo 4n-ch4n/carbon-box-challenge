@@ -18,12 +18,7 @@ import {
   PrismaUploadRepository,
 } from '@document-processing/infrastructure/persistence/repositories';
 import { S3FileStorage } from '@document-processing/infrastructure/storage';
-import {
-  CreateUploadController,
-  GetUploadByIdController,
-  GetUploadResultsController,
-  ListUploadsController,
-} from '@document-processing/presentation/controllers';
+import { UploadController } from '@document-processing/presentation/controllers';
 import { Container } from 'inversify';
 import {
   ACTIVITY_DATA_REPOSITORY,
@@ -44,10 +39,7 @@ container.bind(MESSAGE_CONSUMER).to(SqsMessageConsumer).inSingletonScope();
 container.bind(UPLOAD_REPOSITORY).to(PrismaUploadRepository).inSingletonScope();
 container.bind(ACTIVITY_DATA_REPOSITORY).to(PrismaActivityDataRepository).inSingletonScope();
 
-container.bind(CreateUploadController).toSelf().inSingletonScope();
-container.bind(GetUploadByIdController).toSelf().inSingletonScope();
-container.bind(ListUploadsController).toSelf().inSingletonScope();
-container.bind(GetUploadResultsController).toSelf().inSingletonScope();
+container.bind(UploadController).toSelf().inSingletonScope();
 
 container.bind(CsvParserService).toSelf().inSingletonScope();
 container.bind(FileProcessingService).toSelf().inSingletonScope();

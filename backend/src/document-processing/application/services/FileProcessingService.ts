@@ -4,30 +4,11 @@ import type {
   IFileStorage,
   IUploadRepository,
 } from '@document-processing/domain/repositories';
-import type { Either } from '@shared/domain';
+import { type Either, left, right } from '@shared/domain';
+import { NotFoundError } from '@shared/domain/errors';
 import { inject, injectable } from 'inversify';
 import { CsvParserService } from './CsvParserService';
 
-/**
- * Orquestacion completa del procesamiento de un archivo (pasos 6-9 del
- * flujo del enunciado), invocada por ProcessFileCommandHandler desde el
- * worker:
- *   1. Buscar el Upload por id (IUploadRepository.findById). Si no existe,
- *      Left(NotFoundError).
- *   2. upload.markProcessing() y persistir ese cambio de estado
- *      (IUploadRepository.update) — asi el frontend, que hace polling, ve
- *      el estado PROCESSING mientras esto corre.
- *   3. Descargar el archivo (IFileStorage.download) usando upload.fileUrl.
- *   4. Parsear con CsvParserService.parse().
- *   5. Guardar las filas validas (IActivityDataRepository.saveMany).
- *   6. upload.markCompleted({ totalRows, processedRows, failedRows }) y
- *      persistir. Si el parseo devolvio Left (archivo no parseable en
- *      absoluto), en cambio upload.markFailed(errorMessage).
- *
- * Separar esto en su propio servicio (en vez de hacerlo directo en el
- * command handler) es lo que permite testear la orquestacion completa con
- * mocks de los tres repositorios, sin levantar SQS ni Fastify.
- */
 @injectable()
 export class FileProcessingService {
   public constructor(
@@ -38,7 +19,52 @@ export class FileProcessingService {
     @inject(CsvParserService) private readonly csvParserService: CsvParserService,
   ) {}
 
-  public async process(_uploadId: string): Promise<Either<Error, void>> {
-    throw new Error('Not implemented: FileProcessingService.process');
+  public async process(uploadId: string): Promise<Either<Error, void>> {
+    const upload = await this.uploadRepository.findById(uploadId);
+
+    if (upload === null) {
+      return left(new NotFoundError(`Upload not found: ${uploadId}`));
+    }
+
+    const markProcessingResult = upload.markProcessing();
+
+    if (markProcessingResult.isLeft()) {
+      return left(markProcessingResult.value);
+    }
+
+    await this.uploadRepository.update(upload);
+
+    const fileBuffer = await this.fileStorage.download(upload.fileUrl);
+    const parseResult = this.csvParserService.parse(fileBuffer, upload.id);
+
+    if (parseResult.isLeft()) {
+      const markFailedResult = upload.markFailed(parseResult.value.message);
+
+      if (markFailedResult.isLeft()) {
+        return left(markFailedResult.value);
+      }
+
+      await this.uploadRepository.update(upload);
+
+      return left(parseResult.value);
+    }
+
+    const { validRows, invalidRowsCount, totalRows } = parseResult.value;
+
+    await this.activityDataRepository.saveMany(validRows);
+
+    const markCompletedResult = upload.markCompleted({
+      totalRows: totalRows,
+      processedRows: validRows.length,
+      failedRows: invalidRowsCount,
+    });
+
+    if (markCompletedResult.isLeft()) {
+      return left(markCompletedResult.value);
+    }
+
+    await this.uploadRepository.update(upload);
+
+    return right(undefined);
   }
 }

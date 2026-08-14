@@ -7,36 +7,45 @@ import type {
 } from '@document-processing/domain/repositories';
 import { inject, injectable } from 'inversify';
 import type { PrismaClient } from '../../../../generated/prisma/client';
+import { PrismaUploadMapper } from '../mappers';
 
-/**
- * Implementacion de IUploadRepository sobre Prisma/PostgreSQL.
- *
- * TODO: implementar cada metodo delegando el mapeo a PrismaUploadMapper:
- *   - save: `prisma.upload.create({ data: PrismaUploadMapper.toPersistence(upload) })`.
- *   - update: `prisma.upload.update({ where: { id: upload.id }, data: ... })`.
- *   - findById: `prisma.upload.findUnique({ where: { id } })`, mapear con
- *     toDomain si existe, devolver null si no.
- *   - findMany: usar `skip`/`take` para paginar segun filter.page/limit,
- *     `where: { userId }`, y un `prisma.upload.count()` en paralelo para el
- *     `total` (Promise.all evita dos round-trips secuenciales).
- */
 @injectable()
 export class PrismaUploadRepository implements IUploadRepository {
   public constructor(@inject(PRISMA_CLIENT) private readonly prisma: PrismaClient) {}
 
-  public async save(_upload: Upload): Promise<void> {
-    throw new Error('Not implemented: PrismaUploadRepository.save');
+  public async save(upload: Upload): Promise<void> {
+    await this.prisma.upload.create({
+      data: PrismaUploadMapper.toPersistence(upload),
+    });
   }
 
-  public async update(_upload: Upload): Promise<void> {
-    throw new Error('Not implemented: PrismaUploadRepository.update');
+  public async update(upload: Upload): Promise<void> {
+    await this.prisma.upload.update({
+      where: { id: upload.id },
+      data: PrismaUploadMapper.toPersistence(upload),
+    });
   }
 
-  public async findById(_id: string): Promise<Upload | null> {
-    throw new Error('Not implemented: PrismaUploadRepository.findById');
+  public async findById(id: string): Promise<Upload | null> {
+    const model = await this.prisma.upload.findUnique({ where: { id } });
+
+    return model ? PrismaUploadMapper.toDomain(model) : null;
   }
 
-  public async findMany(_filter: ListUploadsFilter): Promise<ListUploadsResult> {
-    throw new Error('Not implemented: PrismaUploadRepository.findMany');
+  public async findMany(filter: ListUploadsFilter): Promise<ListUploadsResult> {
+    const [models, total] = await Promise.all([
+      this.prisma.upload.findMany({
+        where: { userId: filter.userId },
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.upload.count({ where: { userId: filter.userId } }),
+    ]);
+
+    return {
+      data: models.map((model) => PrismaUploadMapper.toDomain(model)),
+      total: total,
+    };
   }
 }

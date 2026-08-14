@@ -1,5 +1,5 @@
-import type { Either } from '@shared/domain';
-import type { ValidationError } from '@shared/domain/errors';
+import { type Either, left, right } from '@shared/domain';
+import { ValidationError } from '@shared/domain/errors';
 
 export interface ActivityDataProps {
   uploadId: string;
@@ -10,16 +10,6 @@ export interface ActivityDataProps {
   createdAt: Date;
 }
 
-/**
- * TODO: implementar validaciones de negocio ya en el constructor/factory,
- * replicando las reglas del enunciado:
- *   - amount debe ser un numero positivo.
- *   - category y unit no pueden estar vacios.
- *   - date debe ser una fecha valida.
- * CsvParserService es quien llama a ActivityData.create() por cada fila del
- * CSV; si create() devuelve Left, esa fila cuenta como "failedRow" en el
- * Upload, no detiene el procesamiento del resto del archivo.
- */
 export class ActivityData {
   private constructor(
     public readonly id: string,
@@ -50,17 +40,42 @@ export class ActivityData {
     return this.props.createdAt;
   }
 
-  public static create(_props: {
+  public static create(props: {
     uploadId: string;
     category: string;
     amount: number;
     unit: string;
     date: Date;
   }): Either<ValidationError, ActivityData> {
-    throw new Error('Not implemented: ActivityData.create');
+    if (props.category.trim().length === 0) {
+      return left(new ValidationError('Category cannot be empty.'));
+    }
+
+    if (props.unit.trim().length === 0) {
+      return left(new ValidationError('Unit cannot be empty.'));
+    }
+
+    if (!Number.isFinite(props.amount) || props.amount <= 0) {
+      return left(new ValidationError('Amount must be a positive number.'));
+    }
+
+    if (Number.isNaN(props.date.getTime())) {
+      return left(new ValidationError('Date is not a valid date.'));
+    }
+
+    return right(
+      new ActivityData(crypto.randomUUID(), {
+        uploadId: props.uploadId,
+        category: props.category,
+        amount: props.amount,
+        unit: props.unit,
+        date: props.date,
+        createdAt: new Date(),
+      }),
+    );
   }
 
-  public static fromPersistence(_id: string, _props: ActivityDataProps): ActivityData {
-    throw new Error('Not implemented: ActivityData.fromPersistence');
+  public static fromPersistence(id: string, props: ActivityDataProps): ActivityData {
+    return new ActivityData(id, props);
   }
 }

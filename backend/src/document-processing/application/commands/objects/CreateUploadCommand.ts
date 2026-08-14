@@ -1,7 +1,5 @@
-export class CreateUploadCommand {
-  public constructor(
-    public readonly fileName: string,
-    public readonly fileContent: Buffer,
-    public readonly userId: string,
-  ) {}
+export interface CreateUploadCommand {
+  fileName: string;
+  fileContent: Buffer;
+  userId: string;
 }

@@ -1,3 +1,3 @@
-export class ProcessFileCommand {
-  public constructor(public readonly uploadId: string) {}
+export interface ProcessFileCommand {
+  uploadId: string;
 }

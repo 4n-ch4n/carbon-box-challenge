@@ -1,10 +1,12 @@
 import { FILE_STORAGE, MESSAGE_PUBLISHER, UPLOAD_REPOSITORY } from '@config/Symbols';
+import { Upload } from '@document-processing/domain/entities';
 import type { IFileStorage, IUploadRepository } from '@document-processing/domain/repositories';
+import { FileName } from '@document-processing/domain/value-objects';
 import type { ICommandHandler } from '@shared/application';
-import type { Either } from '@shared/domain';
+import { type Either, left, right } from '@shared/domain';
 import type { IMessagePublisher } from '@shared/infrastructure/messaging';
 import { inject, injectable } from 'inversify';
-import type { CreateUploadCommand } from '../objects';
+import type { CreateUploadCommand, ProcessFileCommand } from '../objects';
 
 export interface CreateUploadResult {
   id: string;
@@ -13,22 +15,6 @@ export interface CreateUploadResult {
   createdAt: Date;
 }
 
-/**
- * Orquesta el paso 2-5 del flujo descrito en el enunciado:
- *   1. Validar el nombre de archivo (FileName.create).
- *   2. Subir el archivo a S3/LocalStack (IFileStorage.upload).
- *   3. Crear el agregado Upload en estado PENDING (Upload.create) y
- *      persistirlo (IUploadRepository.save).
- *   4. Publicar un ProcessFileCommand en la cola SQS (IMessagePublisher)
- *      para que el worker lo recoja de forma asincrona.
- *   5. Devolver { id, status, fileName, createdAt } — es exactamente el
- *      response del endpoint POST /api/v1/uploads.
- *
- * TODO: implementar el cuerpo. Cada dependencia inyectada ya esta
- * disponible via constructor; usar Either en cada paso que pueda fallar
- * (FileName.create ya devuelve uno) y agregar `return left(...)` en el
- * primer paso que falle, sin usar try/catch.
- */
 @injectable()
 export class CreateUploadCommandHandler
   implements ICommandHandler<CreateUploadCommand, CreateUploadResult>
@@ -36,10 +22,43 @@ export class CreateUploadCommandHandler
   public constructor(
     @inject(UPLOAD_REPOSITORY) private readonly uploadRepository: IUploadRepository,
     @inject(FILE_STORAGE) private readonly fileStorage: IFileStorage,
-    @inject(MESSAGE_PUBLISHER) private readonly messagePublisher: IMessagePublisher,
+    @inject(MESSAGE_PUBLISHER)
+    private readonly messagePublisher: IMessagePublisher<ProcessFileCommand>,
   ) {}
 
-  public async execute(_command: CreateUploadCommand): Promise<Either<Error, CreateUploadResult>> {
-    throw new Error('Not implemented: CreateUploadCommandHandler.execute');
+  public async execute(command: CreateUploadCommand): Promise<Either<Error, CreateUploadResult>> {
+    const fileName = FileName.create(command.fileName);
+
+    if (fileName.isLeft()) {
+      return left(fileName.value);
+    }
+
+    const key = `${crypto.randomUUID()}-${fileName.value.value}`;
+
+    const fileUrl = await this.fileStorage.upload({
+      key: key,
+      body: command.fileContent,
+      contentType: 'text/csv',
+    });
+
+    const upload = Upload.create({
+      fileName: fileName.value,
+      fileUrl: fileUrl,
+      userId: command.userId,
+    });
+
+    if (upload.isLeft()) {
+      return left(upload.value);
+    }
+
+    await this.uploadRepository.save(upload.value);
+    await this.messagePublisher.publish({ uploadId: upload.value.id });
+
+    return right({
+      id: upload.value.id,
+      status: upload.value.status.value,
+      fileName: upload.value.fileName.value,
+      createdAt: upload.value.createdAt,
+    });
   }
 }

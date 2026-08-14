@@ -1,4 +1,4 @@
-import { type Either, left, right, ValueObject } from '@shared/domain';
+import { type Either, left, right } from '@shared/domain';
 import { ValidationError } from '@shared/domain/errors';
 
 export enum UploadStatusValue {
@@ -12,13 +12,23 @@ interface UploadStatusProps {
   value: UploadStatusValue;
 }
 
-export class UploadStatus extends ValueObject<UploadStatusProps> {
+export class UploadStatus {
+  private readonly props: UploadStatusProps;
+
   private constructor(props: UploadStatusProps) {
-    super(props);
+    this.props = Object.freeze(props);
   }
 
   public get value(): UploadStatusValue {
     return this.props['value'];
+  }
+
+  public equals(other: UploadStatus | null | undefined): boolean {
+    if (other === null || other === undefined) {
+      return false;
+    }
+
+    return this.value === other.value;
   }
 
   public static create(rawStatus: string): Either<ValidationError, UploadStatus> {
@@ -45,12 +55,6 @@ export class UploadStatus extends ValueObject<UploadStatusProps> {
     return new UploadStatus({ value: UploadStatusValue.FAILED });
   }
 
-  /**
-   * Reglas de transicion validas. TODO (para quien implemente Upload):
-   * usar este metodo dentro de Upload.markProcessing/markCompleted/markFailed
-   * antes de mutar el estado, devolviendo un Either<ValidationError, void>
-   * si la transicion no es valida.
-   */
   public canTransitionTo(next: UploadStatusValue): boolean {
     const allowedTransitions: Record<UploadStatusValue, UploadStatusValue[]> = {
       [UploadStatusValue.PENDING]: [UploadStatusValue.PROCESSING, UploadStatusValue.FAILED],

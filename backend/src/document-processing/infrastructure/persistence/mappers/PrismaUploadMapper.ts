@@ -1,21 +1,34 @@
-import type { Upload } from '@document-processing/domain/entities';
+import { Upload } from '@document-processing/domain/entities';
+import { FileName, UploadStatus } from '@document-processing/domain/value-objects';
 import type { UploadModel as PrismaUploadModel } from '../../../../generated/prisma/models';
 
-/**
- * TODO:
- *   - toDomain: usar `Upload.fromPersistence(model.id, { fileName: FileName
- *     ya validado (o reconstruido sin re-validar), status: UploadStatus.create(model.status)
- *     reconstruido desde el enum de Prisma (values coinciden 1:1 con
- *     UploadStatusValue), ... })`.
- *   - toPersistence: aplanar el aggregate a la forma que espera
- *     `prisma.upload.create/update` (fileName.value, status.value, etc).
- */
 export const PrismaUploadMapper = {
-  toDomain(_model: PrismaUploadModel): Upload {
-    throw new Error('Not implemented: PrismaUploadMapper.toDomain');
+  toDomain(model: PrismaUploadModel): Upload {
+    return Upload.fromPersistence(model.id, {
+      fileName: FileName.create(model.fileName).value as FileName,
+      fileUrl: model.fileUrl,
+      status: UploadStatus.create(model.status).value as UploadStatus,
+      userId: model.userId,
+      totalRows: model.totalRows,
+      processedRows: model.processedRows,
+      failedRows: model.failedRows,
+      errorMessage: model.errorMessage,
+      createdAt: model.createdAt,
+      updatedAt: model.updatedAt,
+    });
   },
 
-  toPersistence(_upload: Upload): Omit<PrismaUploadModel, 'createdAt' | 'updatedAt'> {
-    throw new Error('Not implemented: PrismaUploadMapper.toPersistence');
+  toPersistence(upload: Upload): Omit<PrismaUploadModel, 'createdAt' | 'updatedAt'> {
+    return {
+      id: upload.id,
+      fileName: upload.fileName.value,
+      fileUrl: upload.fileUrl,
+      status: upload.status.value,
+      userId: upload.userId,
+      totalRows: upload.totalRows,
+      processedRows: upload.processedRows,
+      failedRows: upload.failedRows,
+      errorMessage: upload.errorMessage,
+    };
   },
 };

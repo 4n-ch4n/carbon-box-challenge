@@ -1,3 +1,3 @@
-export class GetUploadByIdQuery {
-  public constructor(public readonly uploadId: string) {}
+export interface GetUploadByIdQuery {
+  uploadId: string;
 }

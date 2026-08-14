@@ -4,10 +4,10 @@ Prueba tecnica de Desarrollador Full Stack. Sistema que permite subir archivos C
 
 ## Estado actual del proyecto
 
-**Este repositorio es un cascaron (scaffold), no la implementacion final.** Antes de listar requisitos e instalacion, es importante dejar claro que hay dos capas muy distintas de completitud:
+**El backend esta 100% implementado y verificado de punta a punta; el frontend sigue siendo un cascaron.**
 
-- ✅ **Completo y verificado**: toda la infraestructura, configuracion, arquitectura de carpetas (DDD/Clean Architecture/CQRS), inyeccion de dependencias (InversifyJS), Docker Compose (los 5 servicios — PostgreSQL, LocalStack con S3/SQS reales, api, worker, frontend — con hot-reload confirmado en vivo, no solo asumido), schema de Prisma y migracion inicial ya aplicada, el patron `Either`, los value objects `FileName`/`UploadStatus`, y el wiring completo de rutas HTTP. El backend arranca (`pnpm dev`), el frontend compila (`pnpm build`), los tests de ejemplo pasan.
-- 🔨 **Pendiente (marcado con `TODO` en el codigo)**: toda la logica de negocio — los command/query handlers, el parseo de CSV, los mappers Prisma, las implementaciones de S3/SQS, los controllers, el worker, y los componentes React. Cada archivo pendiente tiene un comentario explicando exactamente que hacer y por que, para que la implementacion sea guiada.
+- ✅ **Backend — completo, `pnpm typecheck` sin errores ni warnings, flujo real probado de punta a punta contra los contenedores corriendo** (no un caso simulado): `POST /api/v1/uploads` con `sample-data.csv` real vía `curl` devolvio `201` con status `PENDING`; el worker lo recogio de SQS, descargo el archivo de S3, lo parseo, y unos segundos despues `GET /api/v1/uploads/:id` mostraba `status: "COMPLETED", totalRows: 55, processedRows: 55, failedRows: 0`; `GET /api/v1/uploads/:id/results` devolvio las 55 filas parseadas. Dominio, aplicacion (CQRS completo, los 4 command/query handlers), infraestructura (Prisma, S3, SQS) y presentacion (`UploadController`, sus 4 endpoints) — todo implementado, nada mockeado.
+- 🔨 **Pendiente**: solo el frontend — `UploadForm`, `UploadList`, `UploadDetail`, `ProcessingStatus`, `ResultsTable` y los hooks de React Query siguen como `TODO` (cada uno con su comentario explicando que hacer). El backend que van a consumir ya funciona de verdad, asi que se puede implementar la UI contra el flujo real, no contra un mock.
 
 Ver la seccion [Limitaciones Conocidas](#limitaciones-conocidas) para el detalle completo de que falta y por que se dejo asi.
 
@@ -61,14 +61,25 @@ En este modo, `pnpm dev`/`pnpm worker` cargan `.env.development` (ya versionado,
 
 ## Como probarlo
 
-1. Con los servicios corriendo (via Docker o localmente — ver Instalacion), abre `http://localhost:3000`.
-2. Ve a "Subir nuevo archivo" y selecciona [`sample-data.csv`](./sample-data.csv) (55 filas de ejemplo).
-3. **Estado actual**: como `CreateUploadController` todavia esta marcado como `TODO`, el endpoint responde `500 Not implemented` — esto es esperado en el estado actual del scaffold, no un bug. Una vez implementados los handlers (ver TODOs), el flujo completo queda:
-   - El upload se crea con estado `PENDING` y redirige a `/uploads/:id`.
+1. **Backend, ahora mismo, por API** (el frontend todavia no tiene UI para esto — ver mas abajo):
+   ```bash
+   curl -X POST -F "file=@sample-data.csv" http://localhost:3001/api/v1/uploads
+   # {"id":"...","status":"PENDING","fileName":"sample-data.csv","createdAt":"..."}
+   ```
+   Con el `id` que devuelve, esperar unos segundos (el worker hace polling cada 3s) y consultar:
+   ```bash
+   curl http://localhost:3001/api/v1/uploads/<id>
+   # {"status":"COMPLETED","totalRows":55,"processedRows":55,"failedRows":0,...}
+   curl http://localhost:3001/api/v1/uploads/<id>/results
+   # {"data":[{"category":"Electricity","amount":150.5,"unit":"kWh","date":"..."},...]}
+   ```
+   Este flujo completo (upload → S3 → SQS → worker → parseo → resultados) ya funciona de punta a punta — verificado con el `sample-data.csv` real, no con datos simulados.
+2. **Frontend**: una vez implementados `UploadForm`/`UploadList`/`UploadDetail`/`ProcessingStatus`/`ResultsTable`, el mismo flujo se prueba desde `http://localhost:3000`:
+   - "Subir nuevo archivo" con [`sample-data.csv`](./sample-data.csv) crea el upload con estado `PENDING` y redirige a `/uploads/:id`.
    - El worker lo recoge de SQS, descarga el CSV de S3, lo parsea y guarda las filas validas.
    - El frontend hace polling cada 3s mientras el estado es `PROCESSING`.
    - Al completar, la pagina de detalle muestra la tabla de resultados.
-4. Mientras tanto, puedes verificar la infraestructura de forma independiente:
+3. Ademas, podes verificar la infraestructura de forma independiente:
    ```bash
    curl http://localhost:3001/health                        # { "status": "ok" }
    docker compose exec localstack awslocal s3 ls             # bucket carbonbox-uploads
@@ -107,7 +118,7 @@ Separacion explicita de lectura y escritura:
 - **Commands** (`application/commands/`): `CreateUploadCommand`, `ProcessFileCommand`, cada uno con su handler que implementa `ICommandHandler<TCommand, TResult>`.
 - **Queries** (`application/queries/`): `GetUploadByIdQuery`, `ListUploadsQuery`, `GetUploadResultsQuery`, cada una con su handler que implementa `IQueryHandler<TQuery, TResult>`.
 
-No hay un `CommandBus`/`QueryBus` intermediario: los controllers inyectan el handler especifico directamente (mas simple de trazar con un solo bounded context). La interfaz `ICommandBus` esta documentada en `shared/application/` como el paso natural si el sistema creciera a mas contextos.
+No hay un `CommandBus`/`QueryBus` intermediario: los controllers inyectan el handler especifico directamente — mas simple de trazar con un solo bounded context. Un bus se justificaria si el sistema creciera a multiples bounded contexts y `UploadController` no quisiera conocer la clase concreta de cada handler; con uno solo, la inyeccion directa no cuesta nada y evita una capa de indireccion sin uso real (ver "¿Que Modifique o Corregi?" en `USO-DE-IA.md`, punto sobre `ICommandBus`).
 
 ### Either pattern
 
@@ -119,7 +130,7 @@ El enunciado recomienda Awilix; este proyecto usa **InversifyJS 8** en su lugar.
 
 - El backend es **ESM puro** (`"type": "module"` en `package.json`, `module: NodeNext` en `tsconfig.json`), porque todo el stack de Inversify 8 se publica solo como ESM.
 - `reflect-metadata` se importa como primera linea de `main/index.ts` y `workers/FileProcessingWorker.ts`.
-- Los bindings estan centralizados en `shared/infrastructure/di/TYPES.ts`: solo las **interfaces** (`IUploadRepository`, `IFileStorage`, etc.) tienen un `Symbol` — las clases concretas (handlers, controllers, servicios) se inyectan por referencia directa a la clase (`@inject(FileProcessingService)`), que es el patron idiomatico de Inversify quando no hay multiples implementaciones posibles.
+- Los bindings estan centralizados en `config/DependencyContainer.ts`, con los `Symbol` de las **interfaces** (`IUploadRepository`, `IFileStorage`, etc.) definidos en `config/Symbols.ts` — las clases concretas (handlers, controllers, servicios) se inyectan por referencia directa a la clase (`@inject(FileProcessingService)`), que es el patron idiomatico de Inversify cuando no hay multiples implementaciones posibles.
 - **Cuidado real verificado durante el desarrollo de este scaffold**: `@Controller()` ya aplica `@injectable()` internamente — decorar una clase con ambos revienta en runtime (`Cannot apply @injectable decorator multiple times`). Y cada parametro de constructor de una clase `@injectable()` necesita su propio `@inject(...)` explicito (Inversify no infiere por tipo solo); un caso real de esto (`FileProcessingService` con un parametro sin decorar) se detecto arrancando el servidor, no en el `tsc --noEmit` — el compilador no valida el grafo de DI.
 
 ### Mensajeria y almacenamiento: LocalStack (no mocks)
@@ -152,26 +163,33 @@ Se uso pnpm en vez de npm por mejor manejo de cache (store global con hard links
 | Convict para configuracion | Pedido explicitamente por la estructura del enunciado (`IConvictProps.ts`); valida el schema de variables de entorno al arrancar en vez de fallar silenciosamente con `undefined`. |
 | Tailwind CSS v3 (no v4) | El enunciado pide `tailwind.config.ts`, que es el modelo de configuracion de Tailwind v3 (v4 es CSS-first y no usa ese archivo). |
 | Next.js 15 (App Router) | Ultima version estable con soporte completo de Server/Client Components; se tuvo en cuenta que en Next 15 `params` de una ruta dinamica es una `Promise` (breaking change vs. Next 14). |
+| Un solo `UploadController` en vez de 4 | El enunciado sugiere un controller por accion (`CreateUploadController`, `GetUploadByIdController`, etc.), cada uno declarando `@Controller('/api/v1/uploads')` por separado — la misma ruta base repetida 4 veces. Se consolido en un unico `UploadController` con los 4 metodos (`create`/`byId`/`results`/`list`), cada uno inyectando solo el handler que necesita: un controller por recurso HTTP, no por operacion de CQRS (esa separacion sigue existiendo un nivel mas abajo, en `application/commands/` vs `application/queries/`). |
 
 ## Limitaciones Conocidas
 
-### Logica de negocio (handlers, worker, componentes React)
+### Frontend — logica de negocio pendiente
 
-- No esta implementada — cada archivo pendiente tiene un `throw new Error('Not implemented: ...')` y un comentario `TODO` con los pasos exactos a seguir (que metodo del repositorio llamar, que Either devolver, etc.).
-- **Razon**: el alcance de esta sesion fue construir el cascaron completo, verificado extremo a extremo en su infraestructura (compila, arranca, DI resuelve, Docker Compose funciona), dejando la logica de negocio como el siguiente paso guiado.
-- **Con mas tiempo haria**: implementar en el orden sugerido por el propio enunciado — base de datos ya esta lista, seguiria por `CreateUploadCommandHandler` + `S3FileStorage.upload`, luego `CsvParserService.parse`, luego el resto de handlers y el worker, y al final los componentes de React (que ya tienen el hook de React Query correspondiente documentado en cada TODO).
+- El backend esta 100% implementado (ver [Estado actual del proyecto](#estado-actual-del-proyecto) — verificado subiendo `sample-data.csv` real de punta a punta). Lo que falta es la UI: `UploadForm`, `UploadList`, `UploadDetail`, `ProcessingStatus`, `ResultsTable` y los hooks de React Query (`useUploads`, `useUpload`, `useUploadResults`, `useCreateUpload`) siguen como `TODO`.
+- **Razon**: el alcance de esta sesion se centro primero en dejar el backend completo y probado, para poder implementar el frontend contra un flujo real en vez de contra un mock.
+- **Con mas tiempo haria**: implementar los componentes en el orden que ya sugiere el enunciado — `uploadsApi.ts` (los hooks) primero, despues `UploadForm` (para poder crear uploads desde la UI), `UploadList`, y por ultimo `UploadDetail`/`ProcessingStatus`/`ResultsTable` (que dependen de tener un upload real para probarse). Cada componente ya tiene su propio `TodoPlaceholder` con el hook de React Query que le corresponde documentado.
 
 ### Testing
 
-- Solo hay tests de ejemplo para `Either` y `FileName` (las dos piezas ya implementadas del dominio).
-- **Razon**: no tiene sentido testear metodos que son `throw new Error('Not implemented')`.
-- **Con mas tiempo haria**: a medida que se implemente cada handler/servicio, agregar sus tests unitarios (mockeando los repositorios via las interfaces de `domain/repositories/`), y al menos un test de integracion del flujo completo `CreateUploadCommandHandler → SqsMessagePublisher → FileProcessingWorker` contra el LocalStack real de `docker-compose.yml`.
+- Solo hay tests de ejemplo para `Either` y `FileName` (9/9 pasando via `pnpm test`) — nada del resto de la logica de negocio ya implementada tiene tests todavia, a pesar de que casi todo el backend esta implementado.
+- **Razon**: se priorizo implementar el flujo completo primero; agregar tests quedo fuera del alcance de esta pasada.
+- **Con mas tiempo haria**: tests unitarios para `Upload`/`ActivityData` (las transiciones de estado y las validaciones son las piezas con mas logica real para testear), `CsvParserService` (filas validas/invalidas mezcladas), y los handlers (mockeando los repositorios via las interfaces de `domain/repositories/`), mas al menos un test de integracion del flujo completo `CreateUploadCommandHandler → SqsMessagePublisher → FileProcessingWorker` contra el LocalStack real de `docker-compose.yml`.
+
+### Reintento de un Upload trabado en PROCESSING
+
+- Si el worker muere o falla despues de que `FileProcessingService.process()` ya persistio el estado `PROCESSING` pero antes de llamar `consumer.delete()` sobre el mensaje de SQS (crash del proceso, corte de red hacia S3 sin capturar, reinicio del contenedor), SQS reentrega el mismo mensaje tras el `VisibilityTimeout`. En ese reintento, `upload.markProcessing()` falla: la maquina de estados de `UploadStatus` no permite la transicion `PROCESSING -> PROCESSING` (solo `PROCESSING -> COMPLETED|FAILED`). El handler devuelve `Left`, el worker hace `continue` sin borrar el mensaje, y el ciclo se repite hasta agotar los 3 intentos de la `RedrivePolicy` y caer a la DLQ. El `Upload` queda permanentemente en `PROCESSING` en la base de datos, visible para el frontend como "procesando" para siempre, sin ningun proceso que vuelva a tocarlo.
+- **Razon**: arreglarlo bien no es solo permitir la transicion `PROCESSING -> PROCESSING` — si el crash ocurrio *despues* de `activityDataRepository.saveMany(validRows)` pero antes de `markCompleted()`, permitir el reintento sin mas volveria a insertar las mismas filas de `ActivityData` (no es idempotente), duplicando datos. Es un problema de reprocesamiento idempotente, no un cambio de una linea.
+- **Con mas tiempo haria**: permitir `PROCESSING -> PROCESSING` en `UploadStatus.canTransitionTo`, y en `FileProcessingService.process()` borrar (`deleteMany({ where: { uploadId } })`) las filas de `ActivityData` ya guardadas para ese `uploadId` antes de volver a parsear y guardar — asi un reintento completo es seguro de repetir sin duplicar datos.
 
 ### Autenticacion
 
-- No hay sistema de usuarios/autenticacion. `userId` en `Upload` existe en el modelo (tal como lo pide el schema de Prisma del enunciado) pero los controllers no tienen forma de obtenerlo de una sesion real.
+- No hay sistema de usuarios/autenticacion real. `UploadController` usa un `userId` fijo (`DEMO_USER_ID = 'demo-user'`), documentado explicitamente como placeholder en el propio codigo — no hay forma de obtenerlo de una sesion real.
 - **Razon**: fuera del alcance del enunciado, que no menciona autenticacion en ningun requisito.
-- **Con mas tiempo haria**: un header simple (`x-user-id`) o un usuario "demo" fijo, documentado explicitamente como placeholder — no bloquea el resto del flujo.
+- **Con mas tiempo haria**: reemplazar el valor fijo por un header simple (`x-user-id`) o un sistema de sesiones real.
 
 ### Docker Compose
 
