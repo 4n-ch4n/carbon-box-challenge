@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Environment variables (los .example SI se versionan)
+.env
+.env.local
+.env.*.local
+
+# Prisma
+prisma/*.db
+prisma/*.db-journal
+# Cliente generado por "prisma generate" (Prisma 7, provider "prisma-client")
+# — se regenera con el comando, no hace falta versionarlo.
+backend/src/generated/
+
+# Almacenamiento local temporal (fallback filesystem de IFileStorage, no las rutas de Next.js)
+/uploads/
+tmp/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Coverage y tests
+coverage/
+.vitest/
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
