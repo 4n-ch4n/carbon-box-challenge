@@ -1,26 +1,38 @@
 'use client';
 
-import { TodoPlaceholder } from '@/shared/components/TodoPlaceholder';
 import type { Upload } from '../types/upload.types';
 
-/**
- * Barra de progreso mostrada dentro de UploadDetail mientras
- * `upload.status === 'PROCESSING'`. No hace su propio fetch: recibe el
- * Upload ya cargado por UploadDetail (que es quien hace polling via
- * useUpload).
- *
- * TODO: calcular el porcentaje con
- * `upload.processedRows && upload.totalRows ? (processedRows / totalRows) * 100 : 0`
- * y renderizar una barra (`<div style={{ width: `${percent}%` }} />` sobre
- * un contenedor con `overflow-hidden`). `totalRows`/`processedRows` pueden
- * ser `null` mientras el worker todavia no reporta progreso parcial — en
- * ese caso mostrar un estado indeterminado en vez de 0%.
- */
-export function ProcessingStatus({ upload: _upload }: { upload: Upload }): React.JSX.Element {
+export const ProcessingStatus = ({ upload }: { upload: Upload }) => {
+  const { totalRows, processedRows } = upload;
+  const percent =
+    totalRows !== null && totalRows > 0
+      ? Math.min(100, Math.round(((processedRows ?? 0) / totalRows) * 100))
+      : null;
+
   return (
-    <TodoPlaceholder
-      componentName="ProcessingStatus"
-      hint="Barra de progreso a partir de upload.processedRows / upload.totalRows. Ver TODO en el archivo."
-    />
+    <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-4">
+      <div className="flex items-center justify-between text-sm text-blue-800">
+        <span className="font-medium">Procesando el archivo...</span>
+        <span>
+          {percent !== null ? `${processedRows ?? 0} / ${totalRows} filas (${percent}%)` : 'Esto puede tardar unos segundos'}
+        </span>
+      </div>
+      <div
+        className="relative h-2 overflow-hidden rounded-full bg-blue-200"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent ?? undefined}
+      >
+        {percent !== null ? (
+          <div
+            className="h-full rounded-full bg-blue-600 transition-all duration-500"
+            style={{ width: `${percent}%` }}
+          />
+        ) : (
+          <div className="absolute inset-y-0 w-1/3 animate-indeterminate-bar rounded-full bg-blue-600" />
+        )}
+      </div>
+    </div>
   );
-}
+};

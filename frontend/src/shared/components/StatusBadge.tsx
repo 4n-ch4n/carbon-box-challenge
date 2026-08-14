@@ -2,7 +2,6 @@ import clsx from 'clsx';
 
 import type { UploadStatus } from '@/features/document-processing/types/upload.types';
 
-/** Colores segun el enunciado: PENDING amarillo, PROCESSING azul, COMPLETED verde, FAILED rojo. */
 const STATUS_STYLES: Record<UploadStatus, string> = {
   PENDING: 'bg-amber-100 text-amber-800',
   PROCESSING: 'bg-blue-100 text-blue-800',

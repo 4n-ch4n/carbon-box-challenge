@@ -1,6 +1,5 @@
 export type UploadStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 
-/** Forma que devuelve GET /api/v1/uploads/:id y cada fila de GET /api/v1/uploads. */
 export interface Upload {
   id: string;
   status: UploadStatus;
@@ -13,7 +12,6 @@ export interface Upload {
   updatedAt: string;
 }
 
-/** Respuesta de POST /api/v1/uploads. */
 export interface CreateUploadResponse {
   id: string;
   status: UploadStatus;
@@ -21,7 +19,6 @@ export interface CreateUploadResponse {
   createdAt: string;
 }
 
-/** Una fila de GET /api/v1/uploads/:id/results. */
 export interface ActivityData {
   category: string;
   amount: number;

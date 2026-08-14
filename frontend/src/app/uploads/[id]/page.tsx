@@ -2,10 +2,6 @@ import Link from 'next/link';
 
 import { UploadDetail } from '@/features/document-processing/components/UploadDetail';
 
-/**
- * Next.js 15: `params` llega como Promise (antes era un objeto sincrono),
- * por eso este page component es `async` y hace `await params`.
- */
 export default async function UploadDetailPage({
   params,
 }: {
