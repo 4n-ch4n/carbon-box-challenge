@@ -1,0 +1,7 @@
+# Mismo motivo que backend/pnpm-workspace.yaml: pnpm 10 no corre scripts de
+# postinstall por defecto. Next.js usa el binario nativo de SWC y esbuild
+# internamente para el dev server / build.
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - unrs-resolver

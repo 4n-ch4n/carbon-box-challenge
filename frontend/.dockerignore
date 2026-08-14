@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+*.log
+
+# Muy importante: sin esto, "COPY . ." pisa el node_modules limpio de Linux
+# que "RUN pnpm install" acaba de construir con el node_modules del HOST
+# (Windows/Mac) — que tiene symlinks de pnpm con rutas absolutas invalidas
+# fuera de ese sistema operativo.
