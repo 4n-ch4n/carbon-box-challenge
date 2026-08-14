@@ -1,3 +1,30 @@
 {
-  "includeCoAuthoredBy": false
+  "includeCoAuthoredBy": false,
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/biome-on-edit.cjs",
+            "timeout": 30,
+            "statusMessage": "Formateando con Biome..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/backend-typecheck.cjs",
+            "timeout": 60,
+            "statusMessage": "Verificando tipos del backend..."
+          }
+        ]
+      }
+    ]
+  }
 }
