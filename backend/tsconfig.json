@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "lib": ["es2016", "es2017", "es2018", "esnext"],
+    "types": ["reflect-metadata", "node"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "forceConsistentCasingInFileNames": true,
+    "target": "es2023",
+    "outDir": "dist",
+    "inlineSourceMap": true,
+    "inlineSources": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "strict": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@document-processing/*": ["./src/document-processing/*"],
+      "@config/*": ["./src/config/*"]
+    }
+  },
+  "exclude": ["node_modules", "dist"]
+}
