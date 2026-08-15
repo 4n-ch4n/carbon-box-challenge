@@ -1,0 +1,19 @@
+category,amount,unit,date
+Electricity,150.5,kWh,2024-01-15
+,120,kWh,2024-01-16
+Water,80,,2024-01-17
+Transportation,abc,km,2024-01-18
+Waste,-15,kg,2024-01-19
+Natural Gas,0,m3,2024-01-20
+Electricity,95.2,kWh,not-a-date
+Water,60,L,
+Transportation,  250  ,km,2024-01-21
+Waste,45.8,kg,2024-01-22
+Electricity,1.5e2,kWh,2024-01-23
+Natural Gas,99999999999999,m3,2024-01-24
+Water,50,  L  ,2024-01-25
+,,,
+Electricity,150.5,kWh,2024-13-45
+Transportation,180,km,2024-02-30
+Waste,NaN,kg,2024-01-26
+Natural Gas,72.4,m3,2024-01-27

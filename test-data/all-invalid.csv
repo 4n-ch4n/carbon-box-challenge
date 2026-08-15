@@ -1,0 +1,7 @@
+category,amount,unit,date
+,150.5,kWh,2024-01-15
+Electricity,-10,kWh,2024-01-16
+Water,0,L,2024-01-17
+Transportation,abc,km,2024-01-18
+Waste,80,,2024-01-19
+Natural Gas,60,m3,invalid-date

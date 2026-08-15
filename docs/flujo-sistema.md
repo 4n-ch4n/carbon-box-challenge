@@ -1,6 +1,6 @@
 # Flujo del sistema
 
-Diagrama de secuencia de los 11 pasos descritos en el enunciado: subida sincrona (1-5), procesamiento asincrono (6-9) y consulta de resultados por polling (10-11).
+Diagrama de secuencia de los 11 pasos descritos en el enunciado: subida sincrona (1-5), procesamiento asíncrono (6-9) y consulta de resultados por polling (10-11).
 
 ```mermaid
 sequenceDiagram
@@ -21,7 +21,7 @@ sequenceDiagram
     API-->>FE: 201 { id, status: PENDING, fileName, createdAt }
     FE-->>U: Redirige a /uploads/:id
 
-    Note over SQS,DB: Fase 2 — Procesamiento (asincrono)
+    Note over SQS,DB: Fase 2 — Procesamiento (asíncrono)
     W->>SQS: receive() [long polling]
     SQS-->>W: ProcessFileCommand{uploadId}
     W->>DB: UPDATE Upload (status=PROCESSING)
@@ -45,6 +45,6 @@ sequenceDiagram
 
 ## Manejo de fallos
 
-- Si el worker falla procesando un mensaje (excepcion, CSV totalmente invalido), **no** se llama a `consumer.delete()` — el mensaje vuelve a quedar visible en la cola tras el `VisibilityTimeout` y SQS lo reintrega.
-- Tras 3 intentos fallidos (`maxReceiveCount` configurado en `docker/localstack/init-aws.sh`), el mensaje cae automaticamente a la Dead Letter Queue (`document-processing-dlq`), evitando que un mensaje "envenenado" bloquee la cola indefinidamente.
-- Filas individuales invalidas dentro de un CSV (amount no numerico, fecha invalida, etc.) no fallan el Upload completo: se cuentan en `failedRows` y el resto del archivo se procesa normalmente.
+- Si el worker falla procesando un mensaje (excepción, CSV totalmente invalido), **no** se llama a `consumer.delete()` — el mensaje vuelve a quedar visible en la cola tras el `VisibilityTimeout` y SQS lo reintrega.
+- Tras 3 intentos fallidos (`maxReceiveCount` configurado en `docker/localstack/init-aws.sh`), el mensaje cae automáticamente a la Dead Letter Queue (`document-processing-dlq`), evitando que un mensaje "envenenado" bloquee la cola indefinidamente.
+- Filas individuales invalidas dentro de un CSV (amount no numérico, fecha invalida, etc.) no fallan el Upload completo: se cuentan en `failedRows` y el resto del archivo se procesa normalmente.
